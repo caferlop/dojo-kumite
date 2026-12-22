@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Dojo Kumite</title>
+<meta name="claude:search" content="Plan de entrenamiento de fuerza y velocidad para un campeonato de kumite (karate), con la carga ajustada según se acerca la fecha. Cuenta los entrenamientos hechos frente a los previstos, sin días fijos. Se ve el trabajo de cada sesión, se elige una sesión, se marca cada serie y empieza la cuenta atrás del descanso, que se puede pausar, reanudar o parar, con pitido al terminar. Cada ejercicio tiene su explicación, y los sprints se guían con señales entre actividad y descanso. Tatami azul y rojo, números grandes, en español. Registro de entrenamiento, workout tracker y temporizador de descanso.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dojo Kumite">
+<meta name="theme-color" content="#1549b5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Saira:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1220);--ink:light-dark(#10182b,#eef2fb);--soft:light-dark(#55607a,#a5b0c8);--line:light-dark(#d9deea,#26324b);--mat:light-dark(#1549b5,#12398c);--seam:light-dark(#3565c6,#2550a8);--red:#d3202f;--redtext:light-dark(#c01a29,#ff7780);--off:light-dark(#cfd5e3,#36435f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,.big{font-family:"Saira Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
+p{margin:0}
+button{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{min-height:44px;border:0;border-radius:4px;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.in{max-width:760px;margin:auto;padding-inline:20px}
+/* tatami: 1 m mats, red edge */
+.mat{background-color:var(--mat);background-image:linear-gradient(var(--seam) 2px,transparent 2px),linear-gradient(90deg,var(--seam) 2px,transparent 2px);background-size:64px 64px;color:#fff;border-bottom:20px solid var(--red)}
+.mat .in{padding-block:24px 28px}
+.mat h1{font-size:34px}
+.count{display:flex;align-items:flex-end;gap:14px;margin-top:20px}
+.count .big{font-size:clamp(120px,38vw,190px);line-height:.78;font-weight:700}
+.count p{font-size:18px;line-height:1.3}
+.weeks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:16px 0 10px}
+.weeks button{background:var(--off);color:var(--ink);font-weight:600;font-size:18px;padding:0}
+.weeks button[aria-pressed=true]{background:var(--red);color:#fff}
+section{padding-block:28px 4px}
+h2{font-size:28px}
+.note{margin-top:8px;color:var(--soft)}
+.work{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.head{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.head i{flex:none;display:grid;place-items:center;min-height:44px;padding:0 16px;background:var(--red);color:#fff;border-radius:4px;font-style:normal;font-weight:600}
+.work ul{list-style:none;margin:10px 0 0;padding:0}
+.work li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);gap:14px;padding:9px 0;border-bottom:1px solid var(--line);line-height:1.35}
+.work li b{text-align:right;text-wrap:balance;font-weight:600}
+.tally{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px;margin:26px 0 14px}
+.tally i{height:26px;background:#0c2f7c}
+.tally i.on{background:#fff}
+.done{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.done button,.end .undo{background:none;color:var(--redtext);font-weight:600}
+.end{padding:28px 0 20px;display:grid;gap:12px}
+.end button{min-height:56px;background:var(--red);color:#fff;font-weight:600;font-size:18px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:10px 0;cursor:pointer}
+.opt input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--red)}
+details{border-top:1px solid var(--line);margin-top:10px}
+summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
+ol{margin:0;padding-left:22px}
+.small{font-size:14px;color:var(--soft)}
+/* session */
+.top{display:flex;justify-content:space-between;gap:10px;margin:-8px -8px 10px}
+.top a,.top button{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;background:none;color:#fff;font-weight:600;text-decoration:none}
+.prog{height:10px;background:#0c2f7c;margin-top:16px}
+.prog div{height:100%;background:#fff;width:0;transition:width .25s}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.ex h3{font:600 17px/1.3 Saira,system-ui,sans-serif}
+.ex .hint{font-size:14px;color:var(--soft);line-height:1.4;margin-top:2px}
+.dots{display:flex;gap:6px;margin-top:10px}
+.dots i{width:22px;height:10px;background:var(--off)}
+.dots i.on{background:var(--red)}
+.btns{display:flex;gap:6px;align-items:center}
+.btns button{width:44px;height:56px;font-size:26px;line-height:1;background:none;color:var(--soft)}
+.btns .add{width:60px;background:var(--red);color:#fff;font-size:32px}
+.ex.fin .add{background:var(--off);color:var(--ink);font-size:24px}
+.ex.fin h3{text-decoration:line-through;color:var(--soft)}
+.btns .less:disabled{visibility:hidden}
+.run,.ex details{grid-column:1/-1}
+.run{margin-top:10px;padding:8px 14px;min-height:52px;background:var(--mat);color:#fff;font-weight:600}
+.ex details{border:0;margin:0}
+.ex summary{color:var(--soft)}
+.ex details p{padding-bottom:10px;max-width:66ch}
+#pad{height:32px}
+body.resting #pad{height:360px}
+#rest{--deep:#0c2a6b;position:fixed;inset:auto 0 0;z-index:5;background:#1549b5;color:#fff;padding-bottom:env(safe-area-inset-bottom,0px)}
+#rest .in{padding-block:14px 18px}
+#rest.work{--deep:#8a0f1a;background:var(--red)}
+#rtitle{font-size:22px;font-weight:600;line-height:1.2}
+#clock{font-size:92px;font-weight:700;line-height:.95;font-variant-numeric:tabular-nums}
+#rest .line{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#rest .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:12px}
+#rest button,#rest .acts a{min-height:52px;display:grid;place-items:center;background:#fff;color:var(--deep);font-weight:600;border-radius:4px;text-decoration:none}
+#rest button.ghost,#rest .acts a{background:var(--deep);color:#fff}
+#rest .prog{background:var(--deep);margin:10px 0}
+#rest .prog div{transition:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="pad"></div>
+<div id="rest" role="region" aria-label="Descanso" hidden>
+  <div class="in">
+    <div class="line">
+      <div><p id="rtitle">Descanso</p><div id="clock" class="big" role="timer">0:00</div></div>
+    </div>
+    <div class="prog"><div id="rbar"></div></div>
+    <p id="rlabel" aria-live="polite"></p>
+    <div class="acts"><button id="pause">Pausa</button><button id="skip">Stop</button><button id="plus" class="ghost">+15 s</button><a id="native" href="#" hidden>Temporizador</a></div>
+  </div>
+</div>
+<script>
+{
+/* ---------- Plan (same data as Plan.swift) ---------- */
+const COMP = [2027, 2, 6];
+const BLOCKS = ["Calentamiento", "Sprints", "Pliometría", "Contraste", "Fuerza", "Core"];
+const [W, SP, PL, CO, F, K] = BLOCKS;
+// [id, block, name, sets, reps, rest in seconds, hint]
+const WARM = [
+  ["w1", W, "Trote suave con desplazamientos de guardia", 1, "3 min", 0],
+  ["w2", W, "Movilidad: balanceos, Cossack sin peso, rotaciones de cadera", 1, "8 / 5 / 8 por lado", 0],
+  ["w3", W, "Saltitos de tobillo + skipping", 2, "20 + 10 m", 30],
+  ["w4", W, "Progresivos de 15 m al 60, 75 y 90 %", 3, "15 m", 45],
+  ["w5", W, "Saltos al cajón submáximos", 1, "3", 0],
+];
+const SESSIONS = {
+  A: ["Sesión A · entrada lineal", [
+    ["a1", SP, "sSIT desde la guardia", 3, "5 sprints de 5 s", 180, "Sprints de 5 s a tope, 15 s andando entre cada uno"],
+    ["a2", PL, "Drop jump a una pierna", 3, "4 por pierna", 90, "Déjate caer de un cajón de 20–30 cm y rebota lo más rápido posible"],
+    ["a3", PL, "Salto horizontal desde la guardia", 3, "4 por pierna adelantada", 90, "Aterrizaje clavado: caer y quedarte quieto"],
+    ["a4", PL, "Cambios de guardia saltando", 2, "8", 60],
+    ["a5", CO, "Entrada con banda", 3, "3 resistidas + 2 libres", 120, "Banda atada a la cintura y anclada detrás"],
+    ["a6", F, "Sentadilla búlgara con chaleco + 2 KB", 4, "6 por pierna", 120, "Pie de atrás sobre el cajón. Empieza por la izquierda"],
+    ["a7", F, "Reverse Nordic", 2, "6", 90, "De rodillas, cuerpo recto, inclínate hacia atrás y vuelve"],
+    ["a8", F, "Swing con dos kettlebells", 3, "6", 90],
+    ["a9", F, "Dominada excéntrica", 3, "3", 120, "Sube con un salto y baja en 4–5 s"],
+    ["a10", K, "Suitcase carry", 3, "30 m por lado", 60, "Camina con una KB en una mano sin inclinarte"],
+  ]],
+  B: ["Sesión B · lateral y reacción", [
+    ["b1", SP, "Salida reactiva con señal", 6, "5 m", 60, "Sal al oír una palmada o un audio aleatorio"],
+    ["b2", SP, "5 m lateral + 5 m sprint", 4, "1", 90],
+    ["b3", PL, "CMJ a una pierna", 3, "4 por pierna", 90, "Baja rápido y salta lo más alto posible, sin pausa"],
+    ["b4", PL, "Salto lateral a una pierna", 3, "4 por lado", 90, "Aterrizaje clavado"],
+    ["b5", PL, "Flexiones explosivas", 3, "5", 90, "Las manos despegan del suelo"],
+    ["b6", CO, "Salida lateral con banda", 3, "3 + 2 libres por lado", 120],
+    ["b7", F, "Zancada atrás con chaleco + 2 KB", 3, "6 por pierna", 120],
+    ["b8", F, "Peso muerto a una pierna con 2 KB", 3, "6 por lado", 90, "Espalda recta, la otra pierna estirada atrás"],
+    ["b9", F, "Cossack con KB en goblet", 2, "5 por lado", 90, "Sentadilla lateral, KB delante del pecho"],
+    ["b10", F, "Remo en anillas", 3, "8", 90],
+    ["b11", K, "Press Pallof con banda", 3, "10 por lado", 60, "Empuja al frente y aguanta sin girar"],
+  ]],
+  L1: ["Sesión corta (taper)", [
+    ["l1", SP, "sSIT desde la guardia", 2, "5 sprints de 5 s", 180, "15 s andando entre sprints"],
+    ["l2", PL, "Salto horizontal desde la guardia", 2, "3", 90],
+    ["l3", CO, "Entrada con banda", 2, "3 resistidas + 2 libres", 120],
+    ["l4", F, "Sentadilla búlgara ligera", 2, "4 por pierna", 120],
+  ]],
+  J4: ["Activación pre-campeonato", [
+    ["j1", SP, "Aceleración desde la guardia", 3, "10 m", 90],
+    ["j2", PL, "Saltos rápidos", 2, "3", 90],
+  ]],
+};
+// id: [sets, reps]; a missing value keeps the base one
+const LOAD1 = {a1:[4], a2:[4], a3:[4], b3:[4], b4:[4], a7:[3], a6:[5], b7:[4]};
+const LOAD2 = {a1:[4], a2:[4,"6 por pierna"], a3:[4,"6 por pierna adelantada"], b3:[4,"6 por pierna"], b4:[4,"6 por lado"], a7:[4,"8"], a6:[5], b7:[4]};
+const INTENSE = {a1:[4], a7:[3,"8"], a6:[5,"3 por pierna, subida explosiva"], b7:[5,"3 por pierna, subida explosiva"]};
+const AB = ["A", "B"]; // no fixed weekdays: the training days vary
+const WEEKS = [
+  {start:[2026,12,21], slots:AB, planned:1, note:"Base."},
+  {start:[2026,12,28], slots:AB, over:LOAD1, note:"sSIT 4 series, saltos a una pierna 4 × 4, reverse Nordic 3 × 6, +1 serie en búlgara y zancada."},
+  {start:[2027,1,4], slots:AB, over:LOAD2, note:"La carga más alta: saltos a una pierna 4 × 6, reverse Nordic 4 × 8."},
+  {start:[2027,1,11], slots:AB, over:INTENSE, note:"Más intensidad, menos volumen: saltos 3 × 4 a máxima calidad, búlgara y zancada 5 × 3 explosivas."},
+  {start:[2027,1,18], slots:AB, over:INTENSE, note:"Igual que la carga 4: máxima calidad, búlgara y zancada 5 × 3 explosivas."},
+  {start:[2027,1,25], slots:AB, over:INTENSE, factor:0.6, note:"40 % menos de series, misma intensidad. El combate, más corto."},
+  {start:[2027,2,1], slots:["L1", "J4"], note:"Un último combate duro, técnica suave y descanso el día antes del campeonato. Antes de cada combate: 3 × 5 s de saltos rápidos y 3 min de pausa."},
+];
+function exercises(w, id) {
+  const {over = {}, factor = 1} = WEEKS[w];
+  return [...WARM, ...SESSIONS[id][1]].map(([eid, block, name, sets, reps, rest, hint]) => {
+    const o = over[eid] || [];
+    sets = o[0] ?? sets; reps = o[1] ?? reps;
+    if (factor < 1 && block !== W) sets = Math.max(1, Math.round(sets * factor));
+    return {id: eid, block, name, sets, reps, rest, hint};
+  });
+}
+
+// How to do each exercise: [steps, key point]
+const SSIT = ["Colócate en guardia. A la señal, esprinta 5 s a máxima velocidad. A la señal grave, anda 15 s para recuperar. Repite hasta completar 5 sprints: eso es una serie.", "Cada sprint va al 100 %. Sal con un empuje fuerte de la pierna de atrás y alterna la guardia entre series."];
+const JUMP = ["Desde la guardia, carga las piernas y salta hacia delante lo más lejos posible. Cae y quédate quieto 2 s antes de repetir.", "El empuje sale de la pierna de atrás, como en una entrada. Al caer, la rodilla sigue la línea del pie."];
+const BAND = ["Átate la banda a la cintura, con el anclaje detrás de ti. Haz 3 entradas explosivas contra la banda. Suéltala y haz 2 entradas libres a tope.", "Usa una banda que te frene sin cambiar tu técnica. En las libres, busca la sensación de salir disparado."];
+const BULG = ["Apoya el empeine de atrás sobre el cajón y coge una kettlebell en cada mano. Baja en vertical hasta que el muslo de delante quede casi paralelo al suelo. Sube con fuerza.", "El peso va en el pie de delante, con el talón apoyado. La rodilla no se mete hacia dentro."];
+const HOW = {
+  w1: ["Trota suave y mezcla desplazamientos de guardia: adelante, atrás y laterales.", "Debes poder hablar sin esfuerzo. Aquí solo subes la temperatura."],
+  w2: ["Haz 8 balanceos de pierna por lado, 5 Cossack sin peso por lado y 8 rotaciones de cadera por lado.", "Aumenta el recorrido poco a poco, sin rebotes bruscos."],
+  w3: ["Haz 20 saltitos cortos solo con los tobillos y después 10 m de skipping, subiendo las rodillas.", "Rodillas casi rectas en los saltitos y contacto muy breve con el suelo."],
+  w4: ["Corre 15 m tres veces: la primera al 60 %, la segunda al 75 % y la tercera al 90 %.", "Acelera de forma progresiva y frena suave."],
+  w5: ["Haz 3 saltos al cajón a un 70–80 % de tu máximo. Baja andando, no saltando.", "Aterriza suave, con las rodillas alineadas con los pies."],
+  a1: SSIT, l1: SSIT,
+  a2: ["Ponte de pie sobre un cajón de 20–30 cm. Déjate caer sobre una pierna y rebota al instante hacia arriba con la misma pierna.", "Importa que el contacto con el suelo sea corto, más que la altura. Si el talón se hunde o la rodilla se mete, usa un cajón más bajo."],
+  a3: JUMP, l2: JUMP,
+  a4: ["Desde la guardia, salta y cambia la pierna adelantada en el aire. Cae en guardia y repite sin pausa.", "Saltos bajos y rápidos. La cabeza se mantiene a la misma altura."],
+  a5: BAND, l3: BAND,
+  a6: BULG, l4: [BULG[0], "Usa menos peso que en una sesión normal. Es taper: mueve rápido y termina fresco."],
+  a7: ["Arrodíllate sobre algo blando, con el cuerpo recto de rodillas a cabeza. Inclínate hacia atrás despacio, sin doblar la cadera, y vuelve con la fuerza de los cuádriceps.", "Aprieta los glúteos y baja solo hasta donde controles. Aumenta el recorrido con las semanas."],
+  a8: ["Coge una kettlebell en cada mano y separa los pies para que pasen entre las piernas. Lleva la cadera atrás y extiéndela de golpe para impulsarlas hasta el pecho.", "La fuerza sale de la cadera, no de los brazos. La espalda está recta todo el tiempo."],
+  a9: ["Sube con un salto hasta tener la barbilla sobre la barra. Baja en 4–5 s hasta estirar los brazos.", "Controla también el último tramo. Si caes de golpe, termina la serie."],
+  a10: ["Coge una kettlebell pesada con una mano y camina 30 m erguido. Cambia de mano y vuelve.", "No te inclines hacia ningún lado. Pasos cortos, costillas abajo y abdomen firme."],
+  b1: ["Colócate en guardia. Un compañero da una palmada, o usas un audio con señales al azar. Al oírla, sal a tope 5 m.", "No te anticipes: lo que entrenas es reaccionar. Cambia la guardia entre series."],
+  b2: ["Desplázate 5 m en lateral lo más rápido posible, planta el pie de fuera, gira y esprinta 5 m al frente. Alterna el lado.", "Baja un poco la cadera antes de cambiar de dirección. No cruces los pies en el lateral."],
+  b3: ["CMJ es un salto vertical con contramovimiento. De pie sobre una pierna, baja rápido y salta sin pausa lo más alto que puedas. Cae con control.", "No pares abajo. Ayúdate con los brazos y recupera el equilibrio antes de repetir."],
+  b4: ["Sobre una pierna, salta en lateral hacia fuera y cae con la misma pierna. Quédate quieto 2 s y repite. Después, cambia de pierna.", "Primero la caída estable, después la distancia. La rodilla no se mete hacia dentro."],
+  b5: ["En posición de flexión, baja con control y empuja tan fuerte que las manos se despeguen del suelo. Cae con los codos flexionados.", "Cuerpo recto de cabeza a pies. Si pierdes altura, apoya las manos en un cajón."],
+  b6: ["Átate la banda a la cintura, con el anclaje a un lado. Haz 3 salidas laterales contra la banda. Suéltala y haz 2 libres. Después, cambia de lado.", "Empuja con la pierna más cercana al anclaje y mantén la guardia."],
+  b7: ["Con una kettlebell en cada mano, da un paso largo atrás y baja hasta que la rodilla casi toque el suelo. Empuja con la pierna de delante para volver.", "Tronco firme y talón de delante apoyado. Haz todas las repeticiones de una pierna y cambia."],
+  b8: ["Con una kettlebell en cada mano, apóyate en una pierna. Lleva la cadera atrás y baja las pesas cerca de la pierna, con la otra pierna estirada detrás. Sube apretando el glúteo.", "Cadera nivelada y rodilla de apoyo un poco flexionada. Baja solo mientras la espalda siga recta."],
+  b9: ["Sujeta una kettlebell delante del pecho y separa mucho los pies. Baja hacia un lado, con la otra pierna estirada, y vuelve al centro.", "El talón de la pierna flexionada no se levanta. Baja hasta donde llegues con la espalda recta."],
+  b10: ["Agarra las anillas y échate atrás con el cuerpo recto. Tira hasta que las manos lleguen a las costillas y baja con control.", "Junta las escápulas al final. Para hacerlo más difícil, adelanta los pies."],
+  b11: ["Ancla la banda a un lado, a la altura del pecho. Sujétala con las dos manos en el esternón, empuja al frente, aguanta 1–2 s y vuelve.", "La banda intenta girarte: no la dejes. Cadera y hombros miran siempre al frente."],
+  j1: ["Desde la guardia, acelera 10 m a máxima intensidad y frena suave.", "Es una activación: pocas repeticiones, rápidas y sin fatiga."],
+  j2: ["Haz 3 saltos verticales seguidos, con un contacto muy corto con el suelo.", "Rápidos y elásticos. Debes terminar con más energía que al empezar."],
+};
+const FRESH = "Sin chaleco. Si una repetición sale lenta, corta el bloque ahí.";
+const BLOCK_NOTE = {[SP]: FRESH, [PL]: FRESH, [CO]: FRESH};
+// Exercises guided by time (seconds): the timer runs the whole set
+const TIMED = {
+  w1: {n: 1, work: 180, name: "Trote", text: "Iniciar 3 min"},
+  a1: {n: 5, work: 5, walk: 15, name: "Sprint", text: "Iniciar serie: 5 s a tope, 15 s andando"},
+};
+TIMED.l1 = TIMED.a1;
+
+/* ---------- Dates (always local) ---------- */
+const day = ([y, m, d], plus = 0) => new Date(y, m - 1, d + plus);
+const today = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const stamp = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const currentWeek = () => Math.max(0, WEEKS.findLastIndex(w => day(w.start) <= today()));
+
+/* ---------- Storage: this device first, Claude account when available ---------- */
+const $ = i => document.getElementById(i);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+const memory = {}; // still works when localStorage is blocked
+const load = key => memory[key] || (memory[key] = store.get(key) || {counts: {}, t: 0});
+let cloud = null, sending = false;
+const pending = new Set();
+function save(key, counts) {
+  memory[key] = {counts, t: Date.now()};
+  store.set(key, memory[key]);
+  pending.add(key); flush();
+}
+async function flush() {
+  if (!cloud || sending) return;
+  sending = true;
+  for (const key of pending) {
+    pending.delete(key);
+    try { if (key === "log" && !logSynced) await syncLog(); await cloud.doc(key).set(memory[key]); }
+    catch { pending.add(key); break; }
+  }
+  sending = false;
+}
+async function pull(key) {
+  if (!cloud) return;
+  try {
+    const snap = await cloud.doc(key).get();
+    const d = snap.exists ? snap.data() : null, mine = load(key);
+    if (d && d.t > mine.t) {
+      memory[key] = {counts: {...d.counts}, t: d.t};
+      store.set(key, memory[key]);
+      if (view && view.key === key) paint();
+    } else if (mine.t > (d ? d.t : 0)) { pending.add(key); flush(); }
+  } catch {}
+}
+async function connect() {
+  try {
+    if (!window.claude?.use) return;
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+    const id = user && await user.id();
+    if (!db || !id) return;
+    cloud = {doc: k => db.doc(`data/users/${id}/${k}`)};
+    await syncLog().catch(() => {});
+    if (view) pull(view.key);
+    flush();
+  } catch {}
+}
+
+/* ---------- Training log: "A-2026-12-23" -> time it was marked (negative = removed) ---------- */
+const planned = ws => ws.reduce((n, w) => n + (w.planned ?? w.slots.length), 0);
+const TOTAL = planned(WEEKS);
+let logSynced = false;
+const logged = () => Object.entries(load("log").counts).filter(([, t]) => t > 0).map(([k]) => ({key: k, id: k.split("-")[0], date: k.slice(k.indexOf("-") + 1)})).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : load("log").counts[a.key] - load("log").counts[b.key]);
+const isLogged = key => load("log").counts[key] > 0;
+function mark(key, on) { save("log", {...load("log").counts, [key]: on ? Date.now() : -Date.now()}); }
+async function syncLog() {
+  const snap = await cloud.doc("log").get();
+  const theirs = snap.exists ? snap.data().counts || {} : {}, all = {...load("log").counts};
+  for (const k in theirs) if (Math.abs(theirs[k]) > Math.abs(all[k] || 0)) all[k] = theirs[k];
+  memory.log = {counts: all, t: Date.now()}; store.set("log", memory.log);
+  logSynced = true;
+  if (Object.keys(all).some(k => all[k] !== theirs[k])) pending.add("log"); else pending.delete("log");
+  if (view) paint(); else home();
+}
+
+/* ---------- Sound ---------- */
+let audio = null;
+function unlock() { // must run inside a tap
+  try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== "running") audio.resume(); } catch {}
+}
+function tones(list, buzz) { // [frequency, start, length]
+  try {
+    for (const [f, at, len] of list) {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(.6, t + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, t + len);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len + .05);
+    }
+  } catch {}
+  try { navigator.vibrate?.(buzz); } catch {}
+}
+const beep = () => tones([[880, 0, .2], [880, .28, .2], [1320, .56, .5]], [200, 100, 200]); // rest is over
+const soundTick = () => tones([[880, 0, .1]], 40);          // 3, 2, 1
+const soundGo = () => tones([[1568, 0, .6]], 300);          // activity starts
+const soundEase = () => tones([[392, 0, .25], [294, .27, .5]], [120, 80, 120]); // activity ends
+
+/* ---------- Keep the screen on during a session ---------- */
+let lock = null;
+async function wake() {
+  let ok = !!lock && !lock.released;
+  if (!ok && view && !document.hidden) {
+    try { lock = await navigator.wakeLock.request("screen"); ok = true; if (!view) sleep(); } catch {}
+  }
+  const el = $("wake");
+  if (el) el.textContent = ok ? "La pantalla se queda encendida en esta sesión." : "La pantalla puede apagarse sola. En el iPhone: Ajustes → Pantalla y brillo → Bloqueo automático.";
+}
+function sleep() { lock?.release().catch(() => {}); lock = null; }
+
+/* ---------- Timer: a list of phases; keeps an end time, so it stays right after a pause ---------- */
+// phase k: prep, work, walk or rest. ctx: the set to count when a guided set ends.
+let rest = store.get("rest"), restDone = false, lastTick = 0;
+if (rest && !rest.phases) rest = {...rest, i: 0, phases: [{k: "rest", s: rest.total, title: "Descanso", label: rest.label}]}; // older saved format
+if (rest && !rest.paused && !(rest.end > Date.now())) rest = null;
+const fmt = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+function begin(phases, ctx, at = Date.now()) {
+  rest = {phases, ctx, i: 0, end: at + phases[0].s * 1000, total: phases[0].s};
+  restDone = false; lastTick = 0; store.set("rest", rest); drawRest();
+}
+function startRest(seconds, label, at) { begin([{k: "rest", s: seconds, title: "Descanso", label}], null, at); }
+function startSet(eid) {
+  const t = TIMED[eid], many = t.n > 1, name = j => many ? `${t.name} ${j} de ${t.n}` : t.name;
+  const phases = [{k: "prep", s: 10, title: "Prepárate", label: `Después: ${name(1).toLowerCase()}`}];
+  for (let j = 1; j <= t.n; j++) {
+    phases.push({k: "work", s: t.work, title: name(j), label: !many ? "Ritmo suave" : j < t.n ? `Después: anda ${t.walk} s` : "Último de la serie"});
+    if (j < t.n) phases.push({k: "walk", s: t.walk, title: "Anda", label: `Después: ${name(j + 1).toLowerCase()}`});
+  }
+  begin(phases, {w: view.w, id: view.id, key: view.key, log: view.log, eid});
+}
+function stopRest() { rest = null; restDone = false; store.del("rest"); drawRest(); }
+function advance() {
+  while (rest && !rest.paused && !restDone && rest.end <= Date.now()) {
+    const fresh = Date.now() - rest.end < 1000; // no old signals after the page was in background
+    if (rest.i < rest.phases.length - 1) {
+      const p = rest.phases[++rest.i];
+      rest.end += p.s * 1000; rest.total = p.s; lastTick = 0; store.set("rest", rest);
+      if (fresh) p.k === "work" ? soundGo() : soundEase();
+    } else if (rest.ctx) {
+      const {ctx, end} = rest;
+      rest = null; store.del("rest");
+      if (fresh) soundEase();
+      addSet(ctx, ctx.eid, end);
+    } else { restDone = true; store.del("rest"); beep(); }
+  }
+}
+function drawRest() {
+  advance();
+  $("rest").hidden = !rest;
+  document.body.classList.toggle("resting", !!rest);
+  if (!rest) return;
+  const p = rest.phases[rest.i], left = rest.paused || Math.max(0, rest.end - Date.now()); // paused = ms left when it was paused
+  const sec = Math.ceil(left / 1000);
+  if (!rest.paused && rest.phases[rest.i + 1]?.k === "work" && sec <= 3 && sec > 0 && sec !== lastTick) { lastTick = sec; soundTick(); }
+  $("rest").classList.toggle("work", p.k === "work");
+  $("rtitle").textContent = restDone ? "Descanso terminado" : p.title + (rest.paused ? " · en pausa" : "");
+  $("clock").textContent = fmt(left);
+  $("rbar").style.width = 100 * (1 - left / (rest.total * 1000)) + "%";
+  if ($("rlabel").textContent !== p.label) $("rlabel").textContent = p.label;
+  $("skip").textContent = restDone ? "Seguir" : "Stop";
+  $("pause").textContent = rest.paused ? "Reanudar" : "Pausa";
+  $("pause").hidden = restDone;
+  $("plus").hidden = restDone || p.k !== "rest";
+  $("native").hidden = restDone || p.k !== "rest" || !store.get("native");
+  $("native").href = `shortcuts://run-shortcut?name=Descanso&input=text&text=${Math.max(1, sec)}`;
+}
+$("plus").onclick = () => { unlock(); if (!rest || restDone) return; if (rest.paused) rest.paused += 15000; else rest.end += 15000; rest.total += 15; store.set("rest", rest); drawRest(); };
+$("pause").onclick = () => {
+  unlock(); if (!rest || restDone) return;
+  if (rest.paused) { rest.end = Date.now() + rest.paused; delete rest.paused; }
+  else rest.paused = Math.max(1, rest.end - Date.now());
+  store.set("rest", rest); drawRest();
+};
+$("skip").onclick = stopRest;
+setInterval(() => { if (rest && !restDone) drawRest(); }, 100);
+
+// Counts one set (from the + button or a finished guided set) and starts its rest.
+function addSet(ctx, eid, at) {
+  const ex = exercises(ctx.w, ctx.id), e = ex.find(x => x.id === eid), c = {...load(ctx.key).counts}, n = Math.min(e.sets, c[eid] || 0);
+  if (n >= e.sets) return;
+  c[eid] = n + 1; save(ctx.key, c);
+  if (ex.every(x => (c[x.id] || 0) >= x.sets) && !isLogged(ctx.log)) mark(ctx.log, true);
+  if (view?.key === ctx.key) paint();
+  if (e.rest) startRest(e.rest, n + 1 < e.sets ? `Serie ${n + 2} de ${e.sets}: ${e.name}` : "Siguiente ejercicio", at);
+  else if (rest && (restDone || rest.ctx?.eid === eid)) stopRest();
+}
+
+/* ---------- Views ---------- */
+let view = null, week = currentWeek(), shownDay = stamp(today());
+const app = $("app");
+
+function home() {
+  view = null; sleep();
+  const w = WEEKS[week], now = currentWeek(), t = today();
+  const left = Math.round((day(COMP) - t) / 864e5);
+  const log = logged(), last = log.at(-1), due = planned(WEEKS.slice(0, now));
+  const behind = due - log.length, togo = Math.max(0, TOTAL - log.length);
+  // no pressure to catch up during the taper (last two loads)
+  const pace = !togo ? "Todos hechos" : behind > 0 && now < 5 ? `Te ${behind === 1 ? "falta" : "faltan"} ${behind} para ir al día` : `Quedan ${togo}`;
+  // the session done last goes to the end, so the next one is on top
+  const order = [...w.slots].sort((a, b) => (a === last?.id) - (b === last?.id));
+  const main = order.map(id => {
+    const saved = load(`progress-${id}-${stamp(t)}`).counts, ex = exercises(week, id);
+    const done = ex.reduce((n, e) => n + Math.min(e.sets, saved[e.id] || 0), 0), all = ex.reduce((n, e) => n + e.sets, 0);
+    return `<section><a class="work" href="#s${week + 1}-${id}"><div class="head"><h2>${SESSIONS[id][0]}</h2><i>${isLogged(`${id}-${stamp(t)}`) ? "Hecho hoy" : done ? `${done} de ${all} series` : "Empezar"}</i></div>
+      <ul>${ex.filter(e => e.block !== W).map(e => `<li><span>${e.name}</span><b>${e.sets} × ${e.reps}</b></li>`).join("")}</ul></a></section>`;
+  }).join("");
+  app.innerHTML = `
+  <header class="mat"><div class="in">
+    <h1>Dojo Kumite</h1>
+    <div class="count"><div class="big">${log.length}</div><p>de ${TOTAL} entrenamientos<br>${pace}</p></div>
+    <div class="tally" role="img" aria-label="${log.length} de ${TOTAL} entrenamientos hechos">${Array.from({length: TOTAL}, (_, i) => `<i class="${i < log.length ? "on" : ""}"></i>`).join("")}</div>
+    <p>${left > 0 ? `${left} ${left === 1 ? "día" : "días"} para el campeonato, sábado 6 de febrero` : "Campeonato"}</p>
+  </div></header>
+  <div class="in">
+    ${main}
+    ${log.length ? `<section><h2>Entrenamientos hechos</h2>${log.map((x, i) => `<div class="done"><span><b>${i + 1}. ${SESSIONS[x.id][0]}</b><br>${x.date.split("-").reverse().join("/")}</span><button data-unlog="${x.key}">Quitar</button></div>`).reverse().join("")}</section>` : ""}
+    <section><h2>Carga ${week + 1} de 7</h2><p class="note">${w.note}</p>
+      <div class="weeks" role="group" aria-label="Carga del plan">${WEEKS.map((x, i) => `<button data-w="${i}" aria-pressed="${i === week}" aria-label="Carga ${i + 1}">${i + 1}</button>`).join("")}</div>
+      <p class="small">${week === now ? "Se ajusta sola según la fecha del campeonato." : `Ahora toca la carga ${now + 1}.`}</p></section>
+    <section><h2>Aviso fuera de la web</h2>
+      <p class="note">El pitido solo suena con esta página abierta. Para recibir el aviso con el móvil bloqueado, usa el temporizador del iPhone.</p>
+      <label class="opt"><input type="checkbox" id="native-on" ${store.get("native") ? "checked" : ""}><span>Mostrar el botón «Temporizador» en cada descanso</span></label>
+      <details><summary>Preparar el atajo una sola vez</summary><ol>
+        <li>Abre la app Atajos y crea un atajo con el nombre exacto <b>Descanso</b>.</li>
+        <li>Añade la acción <b>Iniciar temporizador</b>.</li>
+        <li>En la duración, elige la variable <b>Entrada del atajo</b> y la unidad <b>segundos</b>.</li>
+        <li>Guarda el atajo y pulsa «Temporizador» en un descanso.</li>
+      </ol></details>
+    </section>
+  </div>`;
+}
+
+function session(w, id) {
+  shownDay = stamp(today());
+  week = w;
+  view = {w, id, log: `${id}-${shownDay}`, key: `progress-${id}-${shownDay}`, ex: exercises(w, id)};
+  app.innerHTML = `
+  <header class="mat"><div class="in">
+    <div class="top"><a href="#inicio">‹ Volver</a><button id="reset">Reiniciar</button></div>
+    <h1>${SESSIONS[id][0]}</h1><p id="sum"></p>
+    <div class="prog"><div id="bar"></div></div>
+  </div></header>
+  <div class="in">${BLOCKS.map(b => {
+    const list = view.ex.filter(e => e.block === b);
+    return list.length ? `<section><h2>${b}</h2>${BLOCK_NOTE[b] ? `<p class="note">${BLOCK_NOTE[b]}</p>` : ""}${list.map(e => `
+      <div class="ex" id="x-${e.id}"><div><h3>${e.name}</h3><p>${e.sets} × ${e.reps}${e.rest ? ` · ${e.rest} s` : ""}</p>${e.hint ? `<p class="hint">${e.hint}</p>` : ""}
+        <div class="dots" role="img">${"<i></i>".repeat(e.sets)}</div></div>
+        <div class="btns"><button class="less" data-less="${e.id}" aria-label="Quitar una serie: ${e.name}">−</button><button class="add" data-add="${e.id}" aria-label="Serie hecha: ${e.name}">+</button></div>
+        ${TIMED[e.id] ? `<button class="run" data-run="${e.id}">${TIMED[e.id].text}</button>` : ""}
+        <details><summary>Cómo se hace</summary><p>${HOW[e.id][0]}</p><p><b>Clave:</b> ${HOW[e.id][1]}</p></details>
+      </div>`).join("")}</section>` : "";
+  }).join("")}<div class="end"><p id="counted" aria-live="polite"></p><button id="finish"></button></div><p class="small" id="wake"></p></div>`;
+  paint(); pull(view.key); wake();
+}
+function paint() {
+  const c = load(view.key).counts;
+  let done = 0, all = 0;
+  for (const e of view.ex) {
+    const n = Math.min(e.sets, c[e.id] || 0), el = $("x-" + e.id), fin = n >= e.sets, add = el.querySelector(".add");
+    done += n; all += e.sets;
+    el.classList.toggle("fin", fin);
+    el.querySelectorAll(".dots i").forEach((d, i) => d.classList.toggle("on", i < n));
+    el.querySelector(".dots").setAttribute("aria-label", `${n} de ${e.sets} series`);
+    add.disabled = fin; add.textContent = fin ? "✓" : "+";
+    el.querySelector(".less").disabled = !n;
+    if (TIMED[e.id]) el.querySelector(".run").hidden = fin;
+  }
+  $("sum").textContent = done === all ? "Sesión completa" : `${done} de ${all} series`;
+  $("bar").style.width = 100 * done / all + "%";
+  const yes = isLogged(view.log), n = logged().length;
+  $("counted").textContent = yes ? `Entrenamiento contado. Llevas ${n} de ${TOTAL}.` : `Llevas ${n} de ${TOTAL} entrenamientos. Puedes terminar aunque te falten series.`;
+  $("finish").textContent = yes ? "No contar este" : "Terminar entrenamiento";
+  $("finish").className = yes ? "undo" : "";
+}
+
+app.addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.w) { week = +b.dataset.w; home(); app.querySelector(`[data-w="${week}"]`).focus({preventScroll: true}); return; }
+  if (b.dataset.unlog) { mark(b.dataset.unlog, false); home(); return; }
+  if (!view) return;
+  if (b.id === "finish") { mark(view.log, !isLogged(view.log)); paint(); return; }
+  if (b.id === "reset") {
+    if (!b.dataset.sure) {
+      b.dataset.sure = 1; b.textContent = "¿Borrar todo?";
+      setTimeout(() => { delete b.dataset.sure; b.textContent = "Reiniciar"; }, 3000);
+    } else { save(view.key, {}); if (isLogged(view.log)) mark(view.log, false); stopRest(); paint(); }
+    return;
+  }
+  if (b.dataset.run) { unlock(); wake(); startSet(b.dataset.run); return; }
+  const id = b.dataset.add || b.dataset.less, e = view.ex.find(x => x.id === id); if (!e) return;
+  const c = {...load(view.key).counts}, n = Math.min(e.sets, c[id] || 0);
+  if (b.dataset.less) { c[id] = Math.max(0, n - 1); save(view.key, c); paint(); return; }
+  unlock(); wake(); addSet(view, id);
+});
+app.addEventListener("change", ev => { if (ev.target.id === "native-on") { store.set("native", ev.target.checked); drawRest(); } });
+
+function route() {
+  const m = /^#s([1-7])-(A|B|L1|J4)$/.exec(location.hash);
+  if (m) session(m[1] - 1, m[2]); else home();
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  drawRest();
+  if (stamp(today()) !== shownDay && !rest) { shownDay = stamp(today()); if (!view) week = currentWeek(); route(); }
+  else if (view) wake();
+});
+route(); drawRest(); connect();
+// Offline mode, only outside Claude (a Claude page cannot use service workers)
+if (!window.claude) try { navigator.serviceWorker?.register("sw.js").catch(() => {}); } catch {}
+}
+</script>
+</body>
+</html>
